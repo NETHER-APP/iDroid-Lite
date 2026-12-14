@@ -290,6 +290,11 @@ jobs:
       - name: APK
         id: apk
         run: |
+          # Fork builds may not carry an upstream release tag; keep every build installable.
+          VERSION_NAME="$(git describe --tags --match 'v[0-9]*' --dirty 2>/dev/null | sed 's/^v//')"
+          if [ -z "$VERSION_NAME" ]; then VERSION_NAME="0.0-$(git rev-parse --short HEAD)"; fi
+          export VERSION_NAME
+          export VERSION_CODE="$(git rev-list --count HEAD)"
           scripts/build-apk.sh | tee build/apk.log
           # Every part is in it: build-apk.sh only warns about a missing one.
           if grep '^build-apk.sh: no' build/apk.log; then exit 1; fi

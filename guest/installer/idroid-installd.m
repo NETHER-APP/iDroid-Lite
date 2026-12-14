@@ -75,20 +75,51 @@ static const char kHomeReady[] = "/private/var/idroid/home-ready";
 // appear by its name).
 static void watchHome(void) {
   static int token;
-  notify_register_dispatch("com.apple.springboard.finishedstartup", &token,
-                           dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^(int t) {
+  uint32_t status = notify_register_dispatch(
+      "com.apple.springboard.finishedstartup", &token,
+      dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^(int t) {
     (void)t;
-    mkdir("/private/var/idroid", 0755);
+    NSLog(@"[iDroid] SpringBoard finishedstartup callback received");
+
+    if (mkdir("/private/var/idroid", 0755) != 0 && errno != EEXIST) {
+      NSLog(@"[iDroid] cannot create readiness directory: %s", strerror(errno));
+      return;
+    }
+
     char part[sizeof kHomeReady + 5];
     snprintf(part, sizeof part, "%s.part", kHomeReady);
     int fd = open(part, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
-    bool written = fd >= 0 && write(fd, "1\n", 2) == 2;
-    if (fd >= 0 && close(fd) != 0) written = false;
-    if (!written || rename(part, kHomeReady) != 0)
-      NSLog(@"%s: %s", kHomeReady, strerror(errno));
-    else
-      NSLog(@"the Home Screen is up");
+    if (fd < 0) {
+      NSLog(@"[iDroid] cannot open readiness marker: %s", strerror(errno));
+      return;
+    }
+
+    bool written = write(fd, "1\n", 2) == 2;
+    int writeError = written ? 0 : errno;
+    if (close(fd) != 0 && written) {
+      written = false;
+      writeError = errno;
+    }
+    if (!written) {
+      unlink(part);
+      NSLog(@"[iDroid] cannot write readiness marker: %s", strerror(writeError));
+      return;
+    }
+    if (rename(part, kHomeReady) != 0) {
+      int renameError = errno;
+      unlink(part);
+      NSLog(@"[iDroid] cannot publish readiness marker: %s", strerror(renameError));
+      return;
+    }
+    NSLog(@"[iDroid] Home Screen is up; home-ready published");
   });
+
+  if (status != NOTIFY_STATUS_OK) {
+    NSLog(@"[iDroid] notify registration failed: status=%u token=%d",
+          status, token);
+  } else {
+    NSLog(@"[iDroid] notify registration succeeded: token=%d", token);
+  }
 }
 
 // An alert on the iOS screen (it does not wait for the OK).
