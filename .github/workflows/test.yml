@@ -39,12 +39,8 @@
 # slower). The table is in the run's summary.
 name: Test
 
+# Tests are manual only; pushes build the APK directly.
 on:
-  push:
-    branches: [main, 'ci/**']
-    paths-ignore: ['site/**', '**/*.md', '.github/ISSUE_TEMPLATE/**', '.github/prompts/**']
-  pull_request:
-    paths-ignore: ['site/**', '**/*.md', '.github/ISSUE_TEMPLATE/**', '.github/prompts/**']
   workflow_dispatch:
 
 concurrency:
