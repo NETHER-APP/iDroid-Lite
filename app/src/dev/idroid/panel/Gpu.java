@@ -87,11 +87,10 @@ final class Gpu {
      * where there is no host to start (a package built without it, a file `no-gpu` beside
      * the root, a GPU the library does not take): iOS then draws on the CPU. The driver the
      * last boot's host had is tried first, then the other, where the package carries Turnip.
-     * A watch's system asks less of a GPU than a phone's: where no driver's device is over
-     * metal2vulkan's floor, its host is tried once more under the small floor (floor.rs,
-     * `small`: ARM's Mali-G78 is over that one), and then draws for the apps alone, the window
-     * server compositing on the CPU (`--gpu-not backboardd`; the translator refuses the
-     * two-plane blends it composites with).
+     * Where the full Vulkan floor is not met, iOS devices may be tried once more under the
+     * reduced floor (M2V_SMALL_FLOOR). This is a compatibility attempt, not a guarantee:
+     * unsupported features remain refused, and the GPU draws apps alone while backboardd
+     * composites on the CPU. macOS keeps the full floor.
      */
     static List<String> start(Context c, File home, PhoneDisplay display) {
         if (!supportsHost()) return Collections.emptyList();
@@ -111,9 +110,9 @@ final class Gpu {
             }
             List<Boolean> order = drivers(c, home);
             log.delete();
-            boolean watch = device == Device.WATCH;
+            boolean reducedFloor = supportsReducedFloor(device);
             boolean stuck = false;
-            for (int pass = 0; pass < (watch ? 2 : 1) && !stuck; pass++)
+            for (int pass = 0; pass < (reducedFloor ? 2 : 1) && !stuck; pass++)
             for (boolean turnip : order) {
                 boolean small = pass == 1;
                 // The frames go to this app's window through the relay the package carries for a
@@ -163,7 +162,12 @@ final class Gpu {
         return Collections.emptyList();
     }
 
-    /** APPS: for the apps alone, the window server compositing on the CPU (the second pass of `start`). */
+    /** Reduced-floor fallback is for iOS devices; macOS retains its full graphics requirements. */
+    static boolean supportsReducedFloor(Device device) {
+        return device != Device.MAC;
+    }
+
+    /** APPS: for the apps alone, the window server compositing on the CPU (the reduced-floor pass). */
     enum Probe { YES, APPS, NO_HOST, REFUSED }
 
     /**
@@ -181,9 +185,9 @@ final class Gpu {
         new File(dir, "tmp").mkdirs();
         log.delete();
         try {
-            boolean watch = Device.current(c) == Device.WATCH;
+            boolean reducedFloor = supportsReducedFloor(Device.current(c));
             boolean stuck = false;
-            for (int pass = 0; pass < (watch ? 2 : 1) && !stuck; pass++)
+            for (int pass = 0; pass < (reducedFloor ? 2 : 1) && !stuck; pass++)
             for (boolean turnip : drivers(c, null)) {
                 List<String> cmd = new ArrayList<>();
                 cmd.add(host.getPath());
