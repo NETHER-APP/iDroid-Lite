@@ -57,13 +57,15 @@ Besides the device and build requirements ([README.md](../README.md),
   features as it starts). Tested on Adreno 840 (Qualcomm's driver, Vulkan 1.4.295,
   Android 16), ARM Mali-G715 (Google Pixel 9a / Tensor G4, driver `v1.r54p3`, Vulkan
   1.4.343), and ARM Mali-G2 Ultra NX MC12 (MediaTek MT6995 / Dimensity 9600 Pro, driver
-  `v1.r56p0`, Android 17). A watch's system draws with less: where no driver's device is
-  over the floor, the app starts its host once more under the small floor
-  (`M2V_SMALL_FLOOR`; floor.rs, `small`: `shaderOutputLayer` not required, compute
-  workgroups of 512), and the GPU then draws for the apps alone, the window server
-  compositing on the CPU (`--gpu-not backboardd`, with fwprep's `idroid-restore-apps`).
-  Tested on ARM Mali-G78 (Google Pixel 6 / Tensor, driver `v1.r54p3`), which a phone's
-  system cannot use (it blends into `R32Float`);
+  `v1.r56p0`, Android 17). iOS devices (iPhone, iPad and Watch) also get a reduced-floor retry
+  after the full floor fails: `M2V_SMALL_FLOOR` drops the `shaderOutputLayer` requirement
+  and lowers the compute-workgroup limit to 512. If accepted, the GPU draws apps alone and
+  backboardd composites on the CPU (`--gpu-not backboardd`). This is a compatibility
+  fallback, not proof that every Mali GPU is supported; the device must still meet every
+  other required Vulkan feature and limit, and unsupported guest pipelines remain unavailable.
+  The reduced floor has been tested on ARM Mali-G78 (Google Pixel 6 / Tensor, driver
+  `v1.r54p3`) for the watch-sized workload. Mali-G57 MC2 / Helio G96 remains unverified
+  until its actual Vulkan capabilities and rendering are tested on-device;
 - [rustup](https://rustup.rs). The reims-vgpu working copy names its toolchain (a dated
   nightly, installed on first use); that toolchain needs the Android target:
   `rustup target add aarch64-linux-android` run inside `work/src/reims-vgpu`.
