@@ -8,6 +8,11 @@ import java.util.Arrays;
 
 public class GpuDriverTest {
     public static void main(String[] args) throws Exception {
+        if (!Gpu.supportsReducedFloor(Device.PHONE)) throw new AssertionError("phone reduced floor");
+        if (!Gpu.supportsReducedFloor(Device.PAD)) throw new AssertionError("iPad reduced floor");
+        if (!Gpu.supportsReducedFloor(Device.WATCH)) throw new AssertionError("watch reduced floor");
+        if (Gpu.supportsReducedFloor(Device.MAC)) throw new AssertionError("macOS must keep full floor");
+
         File home = Files.createTempDirectory("gpu-driver").toFile();
         File driver = new File(home, "gpu-driver"), log = new File(home, "gpu-host.log");
         try {
