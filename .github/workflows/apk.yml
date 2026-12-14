@@ -263,14 +263,29 @@ jobs:
             work/src/metal2vulkan
           key: ${{ steps.gpu.outputs.cache-primary-key }}
 
-      - name: Turnip and libadrenotools (gpu-host --driver)
+      - name: Turnip, PanVK for Mali and libadrenotools (gpu-host --driver)
         if: steps.driver.outputs.cache-hit != 'true'
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q bison flex glslang-tools
+          sudo apt-get install -y -q bison flex glslang-tools unzip
           # Ubuntu's Meson is older than the one Mesa's meson.build asks for.
           python3 -m pip install --user --break-system-packages meson mako packaging pyyaml
-          PATH="$HOME/.local/bin:$PATH" scripts/build-gpu.sh driver
+
+          # PanVK targets Mali-G57/Valhall on stock mali_kbase. Pin the release and verify
+          # the published archive before including its binary and upstream license notices.
+          PANVK_ZIP="$RUNNER_TEMP/mali-panvk-27.0.0-devel-r10.zip"
+          curl -fsSL --retry 3 \
+            "https://github.com/JimVulkan/mali-panvk/releases/download/v1.6.0/mali-panvk-27.0.0-devel-r10.zip" \
+            -o "$PANVK_ZIP"
+          echo "7e97db4d79d81ec9461d1e0676b62a865561cb56e21c151693aa25ffbe749f1c  $PANVK_ZIP" | sha256sum -c -
+          PANVK_DIR="$RUNNER_TEMP/mali-panvk"
+          mkdir -p "$PANVK_DIR"
+          unzip -q "$PANVK_ZIP" -d "$PANVK_DIR"
+          PANVK="$(find "$PANVK_DIR" -type f -name libvulkan_panfrost.so -print -quit)"
+          PANVK_NOTICES="$(find "$PANVK_DIR" -type f -name NOTICE.txt -print -quit)"
+          test -n "$PANVK" && test -s "$PANVK"
+          test -n "$PANVK_NOTICES" && test -s "$PANVK_NOTICES"
+          PATH="$HOME/.local/bin:$PATH" PANVK="$PANVK" PANVK_NOTICES="$PANVK_NOTICES" scripts/build-gpu.sh driver
 
       - name: Signing key
         id: key
