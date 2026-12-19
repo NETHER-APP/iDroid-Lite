@@ -234,7 +234,8 @@ final class Gpu {
                 // host's options (-v, --trace: a line for each command buffer), after
                 // the driver's, so that they can change them. Production boots omit -v.
                 List<String> cmd = a.command(libs, host, policy.turnip);
-                cmd.addAll(hostFlags(home));
+                cmd.addAll(hostFlags(home, a.driver == Driver.PANVK,
+                        "fleur".equalsIgnoreCase(Build.DEVICE)));
                 PhoneDisplay drawn = a.probe.cpuRendering() ? lighter : display;
                 // The pictures are the guest's panel (--mode): the app lays the panel out by
                 // them, and the identity says what the guest was told to draw. A watch's stay the
@@ -569,6 +570,21 @@ final class Gpu {
 
     static List<String> hostFlags(File home) {
         return Kernel.lines(new File(home, "gpu-host.args"));
+    }
+
+    /**
+     * Keep bounded pass timing enabled only for the known fleur + PanVK diagnostic target.
+     * An explicit gpu-host.args file always takes precedence, so users can replace or disable
+     * these defaults without changing the APK. This does not alter the rendering path.
+     */
+    static List<String> hostFlags(File home, boolean panvk, boolean fleur) {
+        List<String> flags = hostFlags(home);
+        if (flags.isEmpty() && panvk && fleur) {
+            Collections.addAll(flags,
+                    "--env", "M2V_DUMP_SPIRV=1",
+                    "--env", "M2V_TRACE_PASSES=16");
+        }
+        return flags;
     }
 
     static boolean preferTurnip(File home, String stamp, Device device) {
