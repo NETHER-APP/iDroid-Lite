@@ -330,7 +330,9 @@ jobs:
         run: |
           scripts/build-apk.sh | tee build/apk.log
           # Every part is in it: build-apk.sh only warns about a missing one.
-          if grep '^build-apk.sh: no' build/apk.log; then exit 1; fi
+          # `no git tag` and `no git history` are informational version fallbacks,
+          # not missing APK payload. Fail only when a required payload component is absent.
+          if grep -E '^build-apk.sh: no (build/|Go:)' build/apk.log; then exit 1; fi
           unzip -l build/apk/idroid.apk > build/apk-contents.txt
           for lib in libidroid_vulkan.so libvulkan_freedreno.so libvulkan_panfrost.so; do
             grep -q "lib/arm64-v8a/$lib\$" build/apk-contents.txt ||
