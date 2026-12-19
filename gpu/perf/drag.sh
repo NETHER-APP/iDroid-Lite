@@ -12,7 +12,8 @@
 # icon's place for the Home Screen as a new Data volume lays it out.
 # IDROID_TARGET (scripts/device.sh) says whose system: the log read is that one's (app: the
 # app's files/ikernel.log, which has the swaps when files/ikernel.args says `--log` and
-# `frames`, as after boot-wait.sh).
+# `frames`, and the panel link is on TCP for scripts/panel.sh with `--panel-port 27042`
+# there, as after boot-wait.sh).
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/../env.sh"
 gpu_target
@@ -25,9 +26,9 @@ if ! adb shell 'dumpsys activity activities | grep -a topResumedActivity' | grep
   echo "drag.sh: the panel is not in front; nothing sent" >&2
   exit 1
 fi
-bash "$P" wake sleep 1 swipe 0.5 0.995 0.5 0.35 0.2 sleep 2 key home sleep 1.5 > /dev/null 2>&1
+bash "$P" wake sleep 1 swipe 0.5 0.995 0.5 0.35 0.2 sleep 2 key home sleep 1.5 > /dev/null || exit $?
 if [ "${1:-home}" = settings ]; then
-  bash "$P" tap 0.615 0.69 sleep 3 > /dev/null 2>&1
+  bash "$P" tap 0.615 0.69 sleep 3 > /dev/null || exit $?
   SW='for i in 1 2 3 4; do swipe 610 1900 610 800 500; swipe 610 800 610 1900 500; done'
 elif [ "${1:-home}" = flick ]; then
   SW='for i in 1 2 3 4; do swipe 900 1328 300 1328 100; sleep 0.35; swipe 300 1328 900 1328 100; sleep 0.35; done'
