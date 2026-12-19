@@ -9,7 +9,6 @@ on:
 
 permissions:
   contents: write
-  workflows: write
 
 concurrency:
   group: sync-upstream-main
@@ -23,12 +22,18 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Merge latest upstream while preserving non-conflicting fork changes
+      - name: Merge latest upstream without rewriting workflow files
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git remote add upstream https://github.com/tiann/iDroid.git
           git fetch upstream main
-          git merge --no-edit -X theirs upstream/main
+          git merge --no-commit --no-ff -X theirs upstream/main
+          # The GitHub Actions token cannot update workflow files. Keep this sync
+          # workflow set unchanged in the merge commit; workflow updates are applied
+          # separately through the repository's authorized GitHub connection.
+          git checkout HEAD -- .github/workflows
+          git add -A
+          git commit -m "Merge latest tiann/iDroid upstream"
           git push origin HEAD:main
