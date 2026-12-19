@@ -390,6 +390,14 @@ public class GpuDriverTest {
             Files.write(driver.toPath(), Arrays.asList("panvk", "current"));
             if (Gpu.preferTurnip(home, "current", Device.PHONE)) throw new AssertionError("panvk");
             if (!Gpu.hostFlags(home).isEmpty()) throw new AssertionError("missing gpu-host.args");
+            List<String> diagnosticDefaults = Arrays.asList(
+                    "--env", "M2V_DUMP_SPIRV=1",
+                    "--env", "M2V_TRACE_PASSES=16");
+            if (!Gpu.hostFlags(home, true, true).equals(diagnosticDefaults))
+                throw new AssertionError("fleur PanVK diagnostics must be enabled by default");
+            if (!Gpu.hostFlags(home, false, true).isEmpty()
+                    || !Gpu.hostFlags(home, true, false).isEmpty())
+                throw new AssertionError("diagnostics must be limited to fleur PanVK");
             if (!Gpu.needsIdentityPanel(Device.PAD, null))
                 throw new AssertionError("iPad must wait for identity before GPU mode");
             if (!Gpu.needsIdentityPanel(Device.PHONE, null))
@@ -407,6 +415,8 @@ public class GpuDriverTest {
                 Files.write(argsFile.toPath(), Arrays.asList("-v", "--trace"));
                 if (!Gpu.hostFlags(home).equals(Arrays.asList("-v", "--trace")))
                     throw new AssertionError("populated gpu-host.args");
+                if (!Gpu.hostFlags(home, true, true).equals(Arrays.asList("-v", "--trace")))
+                    throw new AssertionError("explicit gpu-host.args must override defaults");
             } finally {
                 Files.deleteIfExists(argsFile.toPath());
             }
