@@ -274,7 +274,11 @@ final class Gpu {
                     }
                     if (a.probe == Probe.SERVICES)
                         return serviceOptions(home, true, device == Device.PHONE && enableCamera);
-                    List<String> o = options(c, home, device, a, enableCamera);
+                    boolean panvkG57 = a.driver == Driver.PANVK
+                            && says(log, from, "PanVK device Mali-G57");
+                    int refreshCeiling = GpuPerformancePolicy.refreshCeilingHz(
+                            a.small, a.driver == Driver.PANVK, panvkG57);
+                    List<String> o = options(c, home, device, a, enableCamera, refreshCeiling);
                     if (probe == Probe.APPS) Collections.addAll(o, "--gpu-not", "backboardd");
                     return o;
                 }
@@ -741,7 +745,8 @@ final class Gpu {
                 "--system-env", "CA_DISABLE_COMPUTE_DOWNSAMPLE_BLUR=1");
     }
 
-    private static List<String> options(Context c, File home, Device device, Attempt a, boolean enableCamera) {
+    private static List<String> options(Context c, File home, Device device, Attempt a,
+            boolean enableCamera, int refreshCeiling) {
         List<String> o = serviceOptions(home, false, enableCamera);
         addRenderingEnvironment(o, device, a);
         // iOS draws as often as this screen refreshes, up to the rate the system allows.
@@ -756,9 +761,13 @@ final class Gpu {
         // saver is on the guest may pace above the 60 Hz panel until saver turns off.
         // Settings' refresh rate lowers that rate, for this boot, the same way: the guest then
         // paces its frames at the limit and PanelView asks the panel for its reported rate.
-        // Keep 60 Hz on small-floor GPUs (e.g. 2-core Mali-G57) so high-refresh panels do not saturate them.
-        float allowed = allowedRate(c, device, a.small);
+        // Keep 60 Hz on reduced-floor GPUs and on Mali-G57 running PanVK, even when
+        // PanVK meets the full feature floor: its two-core budget should not be driven at
+        // 90/120 Hz. Higher-end PanVK devices retain their native rate. The user's 30/60
+        // setting remains an additional ceiling.
+        float allowed = allowedRate(c, device, false);
         int limit = RefreshMode.current(c).hz;
+        if (refreshCeiling > 0 && allowed > refreshCeiling) allowed = refreshCeiling;
         if (limit > 0 && allowed > limit) allowed = limit;
         if (allowed >= 10) Collections.addAll(o, "--refresh", String.valueOf(Math.round(allowed)));
         return o;

@@ -168,6 +168,23 @@ static VkResult VKAPI_CALL verify_panvk_create_device(VkPhysicalDevice phys,
                 (unsigned)drv.driverID, props.properties.deviceName);
         return VK_ERROR_INCOMPATIBLE_DRIVER;
     }
+
+    const VkPhysicalDeviceLimits* limits = &props.properties.limits;
+    fprintf(stderr,
+            "libidroid_vulkan: PanVK device %s (API %u.%u.%u, vendor=%04x device=%04x, "
+            "compute invocations=%u, workgroup=%u/%u/%u, color attachments=%u)\n",
+            props.properties.deviceName,
+            VK_VERSION_MAJOR(props.properties.apiVersion),
+            VK_VERSION_MINOR(props.properties.apiVersion),
+            VK_VERSION_PATCH(props.properties.apiVersion),
+            (unsigned)props.properties.vendorID,
+            (unsigned)props.properties.deviceID,
+            (unsigned)limits->maxComputeWorkGroupInvocations,
+            (unsigned)limits->maxComputeWorkGroupSize[0],
+            (unsigned)limits->maxComputeWorkGroupSize[1],
+            (unsigned)limits->maxComputeWorkGroupSize[2],
+            (unsigned)limits->maxColorAttachments);
+
     return real_create_device(phys, info, alloc, dev);
 }
 

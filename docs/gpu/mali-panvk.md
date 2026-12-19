@@ -53,8 +53,11 @@ the user chooses PanVK over a working vendor driver.
    avoiding black frames on MediaTek SurfaceFlinger while keeping hardware AFBC enabled on
    internal offscreen render targets.
 4. **Runtime tuning (`app/src/dev/idroid/panel/Gpu.java`):**
-   - Keeps refresh rate at 60 Hz only when running under `M2V_SMALL_FLOOR=1` (e.g. 2-core
-     Mali-G57); GPUs that pass the standard floor keep native high refresh rates (e.g. 120 Hz).
+   - Caps reduced-floor attempts at 60 Hz, and also caps a full-floor PanVK run at 60 Hz
+     when the Vulkan device reports Mali-G57. The G57 MC2 can expose the required Vulkan
+     features under PanVK r11, but its two-core budget should not be driven at 90/120 Hz.
+     Higher-end PanVK GPUs keep their native refresh rate; the user's 30/60 Hz setting remains
+     an additional ceiling.
    - Enables Mesa's size-bounded disk shader cache (`MESA_SHADER_CACHE_DIR`, 512 MiB) and
      async submit thread (`MESA_VK_ENABLE_SUBMIT_THREAD=1`).
 5. **Present wait ceiling (`gpu/host/gpu-host.cpp`):**

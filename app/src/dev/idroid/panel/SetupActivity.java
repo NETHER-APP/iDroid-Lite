@@ -588,6 +588,14 @@ public final class SetupActivity extends Activity {
         int color = blocked ? RED : gpu == Gpu.Probe.YES || gpu == Gpu.Probe.APPS ? GREEN
                 : gpu == Gpu.Probe.EXPERIMENTAL ? BLUE : AMBER;
         item(R.string.gpu_title, getString(what), color);
+        if (gpu == Gpu.Probe.EXPERIMENTAL) {
+            String detail = Gpu.probeDetail(this, gpu);
+            if (detail.contains("PanVK device")) {
+                int newline = detail.indexOf('\n');
+                if (newline >= 0 && newline + 1 < detail.length())
+                    text(body, detail.substring(newline + 1), 13, GREY);
+            }
+        }
         if (blocked) sayWhatChanged();
         if (gpu == Gpu.Probe.NO_HOST || gpu == Gpu.Probe.REFUSED) {
             if (blocked) text(body, getString(R.string.gpu_required_report), 14, GREY);
