@@ -1,0 +1,33 @@
+name: Sync upstream iDroid
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/sync-upstream.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream-main
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out fork history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Merge latest upstream while preserving non-conflicting fork changes
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/tiann/iDroid.git
+          git fetch upstream main
+          git merge --no-edit -X theirs upstream/main
+          git push origin HEAD:main
