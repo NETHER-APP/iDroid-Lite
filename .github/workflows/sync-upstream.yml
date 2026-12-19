@@ -30,9 +30,12 @@ jobs:
           git remote add upstream https://github.com/tiann/iDroid.git
           git fetch upstream main
           git merge --no-commit --no-ff -X theirs upstream/main
-          # The GitHub Actions token cannot update workflow files. Keep this sync
-          # workflow set unchanged in the merge commit; workflow updates are applied
-          # separately through the repository's authorized GitHub connection.
+          # The workflow token cannot add or update files under .github/workflows.
+          # Remove newly-added upstream workflows and restore existing workflow files;
+          # those files will be synchronized separately with the authorized GitHub API.
+          git diff --cached --name-only --diff-filter=A -- .github/workflows | while IFS= read -r f; do
+            [ -n "$f" ] && git rm -- "$f"
+          done
           git checkout HEAD -- .github/workflows
           git add -A
           git commit -m "Merge latest tiann/iDroid upstream"
