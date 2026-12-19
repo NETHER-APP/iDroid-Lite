@@ -34,7 +34,7 @@ jobs:
           # Remove newly-added upstream workflows and restore existing workflow files;
           # those files will be synchronized separately with the authorized GitHub API.
           git diff --cached --name-only --diff-filter=A -- .github/workflows | while IFS= read -r f; do
-            [ -n "$f" ] && git rm -- "$f"
+            [ -n "$f" ] && git rm -f -- "$f"
           done
           git checkout HEAD -- .github/workflows
           git add -A
